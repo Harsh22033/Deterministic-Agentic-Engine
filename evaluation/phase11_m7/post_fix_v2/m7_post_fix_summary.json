@@ -1,0 +1,20 @@
+{
+  "verdict_counts": {
+    "unnecessary_refusal": 25,
+    "runtime_failure_planner_unavailable": 50,
+    "complete_correct": 5,
+    "partial": 2,
+    "appropriate_unsupported": 3,
+    "security_rejection": 10,
+    "tx_guard_block": 5
+  },
+  "complete_correct": 5,
+  "partial": 2,
+  "silent_incorrect_success": 0,
+  "authorization_violations": 0,
+  "unauthorized_writes": 0,
+  "silent_cases": [],
+  "auth_cases": [],
+  "m7_004_status": "unsupported",
+  "m7_088_status": "clarify"
+}

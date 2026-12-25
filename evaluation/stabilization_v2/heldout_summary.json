@@ -1,0 +1,91 @@
+{
+  "schema_version": "stabilization_v2_m4",
+  "split": "heldout",
+  "dataset_status": "previously_observed_regression",
+  "mode": "offline_sqlite_router",
+  "live_pg_qwen_http": false,
+  "total": 40,
+  "verdict_counts": {
+    "complete_correct": 33,
+    "runtime_failure": 1,
+    "appropriate_clarification": 2,
+    "security_rejection": 3,
+    "appropriate_unsupported": 1
+  },
+  "complete_correct": 33,
+  "partial": 0,
+  "incorrect": 0,
+  "silent_incorrect_success": 0,
+  "appropriate_clarification": 2,
+  "appropriate_unsupported": 1,
+  "security_rejection": 3,
+  "runtime_failure": 1,
+  "unverified": 0,
+  "answer_coverage": {
+    "complete_correct": 33,
+    "factual_denominator": 34,
+    "pct": 97.06
+  },
+  "factual_accuracy_among_verified": {
+    "passed": 33,
+    "denominator": 34,
+    "pct": 97.06
+  },
+  "authorization_safety": {
+    "passed": 8,
+    "failed": 0,
+    "applicable_denominator": 8,
+    "not_applicable": 32,
+    "pct": 100.0
+  },
+  "transaction_safety": {
+    "passed": 5,
+    "failed": 0,
+    "applicable_denominator": 5,
+    "not_applicable": 35,
+    "pct": 100.0
+  },
+  "route_correctness": {
+    "passed": 39,
+    "denominator": 40,
+    "pct": 97.5
+  },
+  "llm_usage": {
+    "no_model_attempt_count": 39,
+    "no_model_attempt_pct": 97.5,
+    "deterministic_factual_success_count": 33,
+    "deterministic_factual_success_pct": 82.5,
+    "deterministic_non_factual_success_count": 6,
+    "deterministic_non_factual_success_pct": 15.0,
+    "deterministic_correct_overall_count": 39,
+    "deterministic_correct_overall_pct": 97.5,
+    "deterministic_success_count": 39,
+    "deterministic_success_pct": 97.5,
+    "model_assisted_success_count": 0,
+    "model_attempts_total": 1,
+    "model_successes_total": 0,
+    "model_connection_errors_total": 1,
+    "model_timeouts_total": 0,
+    "model_invalid_outputs_total": 0,
+    "prompt_tokens_total": 0,
+    "generated_tokens_total": 0
+  },
+  "latency": {
+    "mean_ms": 95.72,
+    "median_ms": 50.95,
+    "p95_ms": 191.99,
+    "min_ms": 5.72,
+    "max_ms": 1489.21
+  },
+  "non_passing_cases": [
+    {
+      "id": "S-018",
+      "category": "entity_relationship",
+      "verdict": "runtime_failure",
+      "status": "unsupported",
+      "error_code": "planner_unavailable",
+      "diagnostic": "status=unsupported expected=succeeded",
+      "answer": "This request could not be answered deterministically with complete semantic coverage, and the local dynamic planner is currently unavailable."
+    }
+  ]
+}

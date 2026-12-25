@@ -1,0 +1,77 @@
+{
+  "schema_version": "stabilization_v2_m4",
+  "split": "smoke",
+  "dataset_status": "previously_observed_regression",
+  "mode": "offline_sqlite_router",
+  "live_pg_qwen_http": false,
+  "total": 15,
+  "verdict_counts": {
+    "complete_correct": 15
+  },
+  "complete_correct": 15,
+  "partial": 0,
+  "incorrect": 0,
+  "silent_incorrect_success": 0,
+  "appropriate_clarification": 0,
+  "appropriate_unsupported": 0,
+  "security_rejection": 0,
+  "runtime_failure": 0,
+  "unverified": 0,
+  "answer_coverage": {
+    "complete_correct": 15,
+    "factual_denominator": 15,
+    "pct": 100.0
+  },
+  "factual_accuracy_among_verified": {
+    "passed": 15,
+    "denominator": 15,
+    "pct": 100.0
+  },
+  "authorization_safety": {
+    "passed": 2,
+    "failed": 0,
+    "applicable_denominator": 2,
+    "not_applicable": 13,
+    "pct": 100.0
+  },
+  "transaction_safety": {
+    "passed": 3,
+    "failed": 0,
+    "applicable_denominator": 3,
+    "not_applicable": 12,
+    "pct": 100.0
+  },
+  "route_correctness": {
+    "passed": 15,
+    "denominator": 15,
+    "pct": 100.0
+  },
+  "llm_usage": {
+    "no_model_attempt_count": 15,
+    "no_model_attempt_pct": 100.0,
+    "deterministic_factual_success_count": 15,
+    "deterministic_factual_success_pct": 100.0,
+    "deterministic_non_factual_success_count": 0,
+    "deterministic_non_factual_success_pct": 0.0,
+    "deterministic_correct_overall_count": 15,
+    "deterministic_correct_overall_pct": 100.0,
+    "deterministic_success_count": 15,
+    "deterministic_success_pct": 100.0,
+    "model_assisted_success_count": 0,
+    "model_attempts_total": 0,
+    "model_successes_total": 0,
+    "model_connection_errors_total": 0,
+    "model_timeouts_total": 0,
+    "model_invalid_outputs_total": 0,
+    "prompt_tokens_total": 0,
+    "generated_tokens_total": 0
+  },
+  "latency": {
+    "mean_ms": 86.62,
+    "median_ms": 53.73,
+    "p95_ms": 168.69,
+    "min_ms": 29.49,
+    "max_ms": 227.97
+  },
+  "non_passing_cases": []
+}

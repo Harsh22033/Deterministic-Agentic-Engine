@@ -1,0 +1,43 @@
+# Environments & dependencies
+.venv/
+.venv-*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*.json
+*token*.json
+
+# Local databases, caches & logs
+*.sqlite
+*.sqlite3
+*.db
+*.log
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+
+# Model weights & runtime outputs
+*.gguf
+*.bin
+*.safetensors
+.acceptance/
+.phase1/
+.phase3/
+.phase7/
+.cache/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

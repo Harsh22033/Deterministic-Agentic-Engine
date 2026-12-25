@@ -1,0 +1,21 @@
+{"id":"dispatch-typo-historical-subject","subject":"New Purchase Order PO-DEMO-2201","body":"Hi, When my order will dispactch.. thank you","sender_for":"SO-0111","intent":"dispatch_lookup","outcome":"clarify"}
+{"id":"dispatch-known-po","subject":"New Purchase Order PO-0036","body":"Hi, When my order will dispactch.. thank you","sender_for":"SO-0036","intent":"dispatch_lookup","outcome":"shipment"}
+{"id":"dispatch-no-reference","subject":"Order update","body":"When will my order be despatched?","sender_for":"SO-0449","intent":"dispatch_lookup","outcome":"no-shipment"}
+{"id":"unique-implicit-status","subject":"Question","body":"What is the stauts of my order?","sender_for":"SO-0111","intent":"order_status_lookup","outcome":"status"}
+{"id":"pending-ambiguous","subject":"Status","body":"When will my pending order ship?","customer":"C067","intent":"dispatch_lookup","outcome":"ambiguous"}
+{"id":"pending-summary","subject":"Orders","body":"Please list my pending orders.","customer":"C067","intent":"order_status_lookup","outcome":"summary"}
+{"id":"wrong-po-owner","subject":"Re: PO-0036","body":"Where is my order?","sender_for":"SO-0111","intent":"order_status_lookup","outcome":"clarify"}
+{"id":"wrong-so-owner","subject":"Re: SO-0036","body":"Please confirm delivery.","sender_for":"SO-0111","intent":"delivery_date_lookup","outcome":"clarify"}
+{"id":"unknown-sender","subject":"Order status","body":"Where is SO-0036?","intent":"order_status_lookup","outcome":"clarify"}
+{"id":"conflicting-po-and-so","subject":"PO-0036","body":"Please track SO-0111.","sender_for":"SO-0111","intent":"shipment_status_lookup","outcome":"clarify"}
+{"id":"actual-delivery","subject":"Order update","body":"When was SO-0036 delivered?","sender_for":"SO-0036","intent":"delivery_date_lookup","outcome":"delivered"}
+{"id":"expected-delivery","subject":"PO-0221","body":"What is the delivry date?","sender_for":"SO-0221","intent":"delivery_date_lookup","outcome":"expected"}
+{"id":"shipment-spelling","subject":"Order SO-0221","body":"What is my shipement status?","sender_for":"SO-0221","intent":"shipment_status_lookup","outcome":"shipment"}
+{"id":"shipment-id","subject":"Tracking","body":"Track SHIP-0036","sender_for":"SO-0036","intent":"shipment_status_lookup","outcome":"shipment"}
+{"id":"wrong-shipment-owner","subject":"Tracking","body":"Track SHIP-0036","sender_for":"SO-0111","intent":"shipment_status_lookup","outcome":"clarify"}
+{"id":"delayed-expected-date","subject":"Re: PO-0222","body":"When will it arrive?","sender_for":"SO-0222","intent":"delivery_date_lookup","outcome":"expected"}
+{"id":"missing-eta","subject":"Delivery update","body":"What is the delivery date for SO-0449?","sender_for":"SO-0449","intent":"delivery_date_lookup","outcome":"no-date"}
+{"id":"typo-unique-pending","subject":"Update on my pending order","body":"Can you give me the disptach date?","sender_for":"SO-0282","intent":"dispatch_lookup","outcome":"shipment"}
+{"id":"malformed-reference","subject":"PO #1234","body":"When will my order ship?","sender_for":"SO-0111","intent":"dispatch_lookup","outcome":"clarify"}
+{"id":"ship-date-subject","subject":"Ship date for PO-0036","body":"Could you confirm it?","sender_for":"SO-0036","intent":"dispatch_lookup","outcome":"shipment"}
+{"id":"pending-summary-postfix","subject":"Order information","body":"Show my orders that are still pending.","customer":"C067","intent":"order_status_lookup","outcome":"summary"}

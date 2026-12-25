@@ -1,0 +1,21 @@
+<div class="iae-themes" role="group" aria-label="Appearance">
+  <button type="button">Dark</button><button type="button">Light</button><button type="button">System</button>
+</div>
+<script>
+/* Delegate to Streamlit's own theme switcher, including canvas tables and popovers. */
+for (const button of document.querySelectorAll(".iae-themes button")) {
+  button.onclick = () => {
+    const menu = document.querySelector('[data-testid="stMainMenuButton"]');
+    if (!menu) return;
+    if (menu.getAttribute("aria-expanded") !== "true") menu.click();
+    let remaining = 15;
+    function selectTheme() {
+      const options = document.querySelectorAll('[data-testid="stThemeSwitcher"] [role="menuitemradio"]');
+      const choice = Array.from(options).find(option => option.textContent.trim().endsWith(button.textContent));
+      if (choice) choice.click();
+      else if (--remaining) requestAnimationFrame(selectTheme);
+    }
+    requestAnimationFrame(selectTheme);
+  };
+}
+</script>

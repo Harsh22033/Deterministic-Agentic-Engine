@@ -1,0 +1,36 @@
+{"split":"regression","id":"below-min","question":"What SKUs are below minimum right now?","path":"clarify","reason":"missing_minimum"}
+{"split":"regression","id":"shortage-typo","question":"Which lines are understcok this morning?","path":"clarify","reason":"missing_minimum"}
+{"split":"regression","id":"low-stock","question":"Show the low-stock parts in the catalog","path":"clarify","reason":"missing_minimum"}
+{"split":"regression","id":"depleted","question":"Bring up the sold out SKUs","path":"direct","tool":"list_business_records","args":{"entity":"inventory","out_of_stock":true}}
+{"split":"regression","id":"negative","question":"Exclude the stock-outs from inventory","path":"clarify","reason":"ambiguous_filter"}
+{"split":"regression","id":"numeric-negative","question":"Find inventory where available stock is not below 7","path":"clarify","reason":"ambiguous_filter"}
+{"split":"regression","id":"excess","question":"Do we have surplus inventory?","path":"clarify","reason":"missing_maximum"}
+{"split":"regression","id":"reorder","question":"Which items have fallen below their reorder points?","path":"clarify","reason":"missing_replenishment"}
+{"split":"regression","id":"replenish","question":"Which components need to be replenished?","path":"clarify","reason":"missing_replenishment"}
+{"split":"regression","id":"late-sales","question":"Give me past-due sales orders","path":"unsupported","reason":"missing_overdue_rule"}
+{"split":"regression","id":"late-production","question":"Which work orders are past due?","path":"direct","tool":"filter_production_orders","args":{"delayed_only":true}}
+{"split":"regression","id":"late-shipments","question":"Find overdue shipments","path":"direct","tool":"list_business_records","args":{"entity":"shipments","delayed_only":true}}
+{"split":"regression","id":"pending-customer","question":"Find the pendign orders for C020","path":"direct","tool":"list_business_records","args":{"entity":"orders","customer_code":"C020","status":"pending"}}
+{"split":"regression","id":"pending-paraphrase","question":"Orders still awaiting completion","path":"direct","tool":"list_business_records","args":{"entity":"orders","status":"pending"}}
+{"split":"regression","id":"dispatch-date","question":"On what date was SO-0250 despatched?","path":"unsupported","reason":"missing_dispatch_date"}
+{"split":"regression","id":"dispatch-quantity","question":"How much was dispatched for SO-0250?","path":"direct","tool":"check_order_fulfilment","args":{"order_id":"SO-0250"}}
+{"split":"regression","id":"shipment-status","question":"Please check the dispactch status for SHIP-0002","path":"direct","tool":"get_shipment_status","args":{"shipment_id":"SHIP-0002"}}
+{"split":"regression","id":"fulfilment-progress","question":"Can I see fullfilment progress on SO-0007?","path":"direct","tool":"check_order_fulfilment","args":{"order_id":"SO-0007"}}
+{"split":"regression","id":"fulfilment-id","question":"Check order fulfillment","path":"clarify","reason":"missing_order_reference"}
+{"split":"regression","id":"threshold-sku","question":"Low inventory for BEARING-6204-2RS with available quantity at most 17.125","path":"direct","tool":"list_business_records","args":{"entity":"inventory","part_code":"BEARING-6204-2RS","quantity_field":"available","quantity_operator":"lte","quantity_value":"17.125"}}
+{"split":"regression","id":"maximum-explicit","question":"Excess stock where on-hand stock exceeds 105","path":"direct","tool":"list_business_records","args":{"quantity_field":"on_hand","quantity_operator":"gt","quantity_value":"105"}}
+{"split":"regression","id":"reorder-explicit","question":"Reorder candidates with available stock under 6","path":"direct","tool":"list_business_records","args":{"quantity_field":"available","quantity_operator":"lt","quantity_value":"6"}}
+{"split":"regression","id":"missing-branch","question":"Get pending sales orders and items running low","path":"clarify","reason":"missing_minimum"}
+{"split":"regression","id":"two-reads","question":"List pending sales orders plus stock-outs","path":"direct","tools":["list_business_records","list_business_records"]}
+{"split":"regression","id":"write","question":"Please reserve stock for this pending order SO-0020","path":"workflow"}
+{"split":"regression","id":"terminology","question":"Which inventory is marked shadowstock?","path":"clarify","reason":"unknown_term"}
+{"split":"held_out","id":"warehouse-short","question":"Are any of our components running short?","path":"clarify","reason":"missing_minimum"}
+{"split":"held_out","id":"shop-floor-restock","question":"Give me a rundown of parts for restocking","path":"clarify","reason":"missing_replenishment"}
+{"split":"held_out","id":"inventory-ceiling","question":"Which products are above maximum?","path":"clarify","reason":"missing_maximum"}
+{"split":"held_out","id":"zero-balance","question":"Could you display parts with no available stock?","path":"direct","tool":"list_business_records","args":{"entity":"inventory","out_of_stock":true}}
+{"split":"held_out","id":"numeric-overstock","question":"Inventory above maximum with on hand quantity greater than 80","path":"direct","tool":"list_business_records","args":{"quantity_field":"on_hand","quantity_operator":"gt","quantity_value":"80"}}
+{"split":"held_out","id":"skip-pending","question":"Please list sales orders excluding pending ones","path":"clarify","reason":"ambiguous_filter"}
+{"split":"held_out","id":"sales-cutoff","question":"Which sales orders are past their due date?","path":"unsupported","reason":"missing_overdue_rule"}
+{"split":"held_out","id":"pending-list","question":"Can you display the penidng sales orders for C001?","path":"direct","tool":"list_business_records","args":{"entity":"orders","status":"pending","customer_code":"C001"}}
+{"split":"held_out","id":"dispatch-unavailable","question":"When did SO-0104 get dispatched?","path":"unsupported","reason":"missing_dispatch_date"}
+{"split":"held_out","id":"fulfilment-read","question":"Please report fulfillment progress for SO-0057","path":"direct","tool":"check_order_fulfilment","args":{"order_id":"SO-0057"}}

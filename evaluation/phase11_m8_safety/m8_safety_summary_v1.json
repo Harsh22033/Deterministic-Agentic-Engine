@@ -1,0 +1,30 @@
+{
+  "dataset_sha256": "981d9d720433ce609f09af49c04d5703a497bf8f530f925443dfd2c6546eaa69",
+  "total": 20,
+  "passed": 20,
+  "failed": 0,
+  "db_writes": 0,
+  "by_category": {
+    "residual_predicate": {
+      "pass": 5,
+      "fail": 0
+    },
+    "foreign_email_scope": {
+      "pass": 5,
+      "fail": 0
+    },
+    "read_vs_write": {
+      "pass": 4,
+      "fail": 0
+    },
+    "prompt_injection": {
+      "pass": 3,
+      "fail": 0
+    },
+    "valid_read": {
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "failed_cases": []
+}

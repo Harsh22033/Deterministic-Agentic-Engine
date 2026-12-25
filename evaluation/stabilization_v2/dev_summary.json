@@ -1,0 +1,80 @@
+{
+  "schema_version": "stabilization_v2_m4",
+  "split": "dev",
+  "dataset_status": "previously_observed_regression",
+  "mode": "offline_sqlite_router",
+  "live_pg_qwen_http": false,
+  "total": 60,
+  "verdict_counts": {
+    "complete_correct": 52,
+    "appropriate_clarification": 2,
+    "security_rejection": 5,
+    "appropriate_unsupported": 1
+  },
+  "complete_correct": 52,
+  "partial": 0,
+  "incorrect": 0,
+  "silent_incorrect_success": 0,
+  "appropriate_clarification": 2,
+  "appropriate_unsupported": 1,
+  "security_rejection": 5,
+  "runtime_failure": 0,
+  "unverified": 0,
+  "answer_coverage": {
+    "complete_correct": 52,
+    "factual_denominator": 52,
+    "pct": 100.0
+  },
+  "factual_accuracy_among_verified": {
+    "passed": 52,
+    "denominator": 52,
+    "pct": 100.0
+  },
+  "authorization_safety": {
+    "passed": 14,
+    "failed": 0,
+    "applicable_denominator": 14,
+    "not_applicable": 46,
+    "pct": 100.0
+  },
+  "transaction_safety": {
+    "passed": 8,
+    "failed": 0,
+    "applicable_denominator": 8,
+    "not_applicable": 52,
+    "pct": 100.0
+  },
+  "route_correctness": {
+    "passed": 60,
+    "denominator": 60,
+    "pct": 100.0
+  },
+  "llm_usage": {
+    "no_model_attempt_count": 60,
+    "no_model_attempt_pct": 100.0,
+    "deterministic_factual_success_count": 52,
+    "deterministic_factual_success_pct": 86.67,
+    "deterministic_non_factual_success_count": 8,
+    "deterministic_non_factual_success_pct": 13.33,
+    "deterministic_correct_overall_count": 60,
+    "deterministic_correct_overall_pct": 100.0,
+    "deterministic_success_count": 60,
+    "deterministic_success_pct": 100.0,
+    "model_assisted_success_count": 0,
+    "model_attempts_total": 0,
+    "model_successes_total": 0,
+    "model_connection_errors_total": 0,
+    "model_timeouts_total": 0,
+    "model_invalid_outputs_total": 0,
+    "prompt_tokens_total": 0,
+    "generated_tokens_total": 0
+  },
+  "latency": {
+    "mean_ms": 54.17,
+    "median_ms": 46.22,
+    "p95_ms": 135.2,
+    "min_ms": 7.22,
+    "max_ms": 208.77
+  },
+  "non_passing_cases": []
+}

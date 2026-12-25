@@ -1,0 +1,8 @@
+{
+  "repository": "unsloth/Qwen3.5-4B-GGUF",
+  "revision": "720bb031aae5488eae5d6a78768e6d826662b2ae",
+  "file": "Qwen3.5-4B-Q4_K_M.gguf",
+  "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "llama_cpp_tag": "b13563",
+  "llama_cpp_revision": "cf11ccf42ac683a251039bb1353d98f52855d5b3"
+}

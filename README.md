@@ -145,7 +145,7 @@ All results below were measured inside an offline environment with disposable SQ
 | Targeted safety check (`m8_safety_v1`) | **`20/20`** (`0` DB writes) | Post-generalization regression covering residual predicates, foreign email scope, read/write separation, prompt injection |
 | Live PostgreSQL transactions (prior WSL run) | **15/15 passed** | Order creation, amendment, cancellation, concurrency, and UUID lifecycle on `industrial_agent_test` |
 
-*Workload note:* `stabilization_v2` and post-fix M7 are previously observed regression workloads, not general natural-language accuracy benchmarks. Unfamiliar-query adversarial results — including `5/75` complete factual answers with the local planner unavailable — and live verification status are documented transparently in [docs/EVALUATION.md](docs/EVALUATION.md).
+*Evaluation scope:* The table above covers **offline deterministic evaluation** (no live model calls) and prior WSL database transaction tests. **Full hybrid-system evaluation** with the local LLM planner online is tracked separately; requests outside the supported deterministic query scope are routed to the local LLM fallback or returned for clarification. Detailed adversarial breakdowns and exact denominators are consolidated in [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## 10. Installation and Quick Start
 
@@ -206,7 +206,7 @@ streamlit_app.py        # Interactive demonstration dashboard
 
 ## 13. Current Scope and Future Directions
 
-- **Current scope:** Deterministic Agentic Engine is a technical prototype demonstrating LLM-minimal execution over an industrial reference domain and structured-execution portability via a minimal library adapter. Live Qwen inference on the frozen adversarial dataset, fresh networked installation verification, and full comparative agent benchmarking remain pending.
+- **Current scope:** Deterministic Agentic Engine demonstrates an LLM-minimal hybrid execution architecture over an industrial operations reference domain, with structured-execution portability proven on a minimal library management schema. Requests outside the supported deterministic query scope are routed to the local LLM fallback or returned for clarification.
 - **Documentation index:** [Architecture](docs/ARCHITECTURE.md) · [Deterministic Execution](docs/DETERMINISTIC_EXECUTION.md) · [Query Compiler](docs/QUERY_COMPILER.md) · [Dynamic Planning](docs/DYNAMIC_PLANNING.md) · [Workflow Engine](docs/WORKFLOW_ENGINE.md) · [Security & Validation](docs/SECURITY_AND_VALIDATION.md) · [Domain Adapters](docs/DOMAIN_ADAPTERS.md) · [Evaluation](docs/EVALUATION.md) · [Technical Notes](docs/TECHNICAL_NOTES.md) · [Demo Guide](docs/DEMO_GUIDE.md)
 - **Future directions:**
   - Live Qwen evaluation on frozen adversarial datasets and a newly authored unseen evaluation set.

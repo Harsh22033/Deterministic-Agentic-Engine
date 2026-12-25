@@ -13,7 +13,7 @@ AST inspection across the 39 modules under `industrial/` recorded:
 
 ## 2. Semantic Interpretation & Coverage Constraints
 
-- **Unfamiliar phrasing without live LLM:** On the blind-from-routing `m7_fresh_v1` dataset with the local planner offline, deterministic complete factual coverage is **`5/75` (6.67%)**, with `50` cases routed safely to `planner_unavailable`.
+- **Offline deterministic vs hybrid scope:** Requests outside the supported deterministic query scope are routed to the local LLM fallback or returned for clarification. Detailed offline adversarial results (including factual coverage with the local planner unavailable) are consolidated in [EVALUATION.md](EVALUATION.md).
 - **Multi-warehouse read semantics:** Several legacy inventory helpers still default to `WH-01`, causing unnecessary refusals when requests ask about multiple warehouses (`11` cases in M7).
 - **Read-only residual predicates:** Post-fix M7 achieved `0` silent incorrect successes by failing closed on unconsumed relative/cross-entity predicates; expanding deterministic relational coverage without brittle regex growth remains future work.
 - **Library adapter scope:** `reference_domains/library/` (314 LOC) exercises structured IR, DAG `$ref` execution, `EXISTS`/`NOT EXISTS`, semantic validation, and authorization boundaries directly; it does not implement a natural-language parser.

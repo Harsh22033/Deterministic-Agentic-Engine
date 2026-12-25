@@ -1,5 +1,7 @@
 # Evaluation Methodology and Results
 
+Evaluations distinguish **offline deterministic evaluation** (run against disposable SQLite fixtures with zero live LLM calls) from **full hybrid-system evaluation** (deterministic execution plus the live local LLM planner). No live LLM fallback accuracy claims are made until the full hybrid evaluation is completed.
+
 ## 1. Independent Oracle Design
 
 An internal audit of the legacy v1 stabilization runner identified three weaknesses: `41/100` scenarios fell through to a nonempty-text check (`bool(text.strip())`), safety flags defaulted untested scenarios to `True`, and offline `planner_unavailable` attempts were conflated with completed model inference.

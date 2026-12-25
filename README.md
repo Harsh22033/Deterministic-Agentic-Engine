@@ -2,170 +2,214 @@
 
 **Reliable agentic execution without unnecessary LLM dependency.**
 
-An LLM-minimal hybrid agentic execution architecture (research and engineering prototype) combining deterministic query interpretation and compilation, semantic completeness validation, DAG-based execution, conditional local LLM fallback, and approval-bound transactional workflows.
+## 1. Project Overview
 
-Industrial supply-chain operations (`industrial/`) serve as the primary reference domain. An isolated 5-table library adapter (`reference_domains/library/`) demonstrates limited structured-execution portability over a small domain-independent core (`engine_core/`).
+Deterministic Agentic Engine is an LLM-minimal hybrid agentic execution architecture that separates probabilistic language understanding from deterministic execution. Rather than invoking a language model for every step of a workflow, the engine compiles supported requests into typed intermediate representations, validates semantic completeness before execution, runs read operations over a bounded DAG scheduler, falls back to a constrained local LLM planner only when needed, and enforces strict approval-bound workflows for all state changes.
 
-> **Scope note:** This repository is a technical prototype prepared for architectural review. It does not claim completely LLM-free operation, universal natural-language understanding, full domain independence, production readiness, or guaranteed hallucination elimination. See [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
+Industrial supply-chain operations (`industrial/`) serve as the primary reference domain. An isolated five-table library management adapter (`reference_domains/library/`) demonstrates structured-execution portability over the domain-independent core (`engine_core/`).
 
-## 1. The Problem with Unnecessary LLM Dependency
+## 2. Motivation and Problem Statement
 
-Conventional LLM-centric agents commonly invoke a language model on every step — intent classification, tool selection, argument extraction, database planning, and answer formatting. That introduces avoidable latency, recurring inference cost, nondeterministic tool arguments, silently dropped constraints, fabricated business values, and fragile authorization boundaries around state-changing actions.
+Conventional LLM-centric agents frequently invoke a model repeatedly for intent detection, tool selection, argument extraction, query planning, and response formatting. In structured business workflows, this pattern introduces:
 
-## 2. Architectural Approach
+- Avoidable inference latency and recurring compute cost on routine requests.
+- Nondeterministic tool selection and silently dropped query constraints.
+- Hallucinated or ungrounded business values in final responses.
+- Fragile authorization and state-mutation boundaries around transactional operations.
 
-Deterministic Agentic Engine separates **probabilistic language understanding** from **deterministic execution**:
+Separating deterministic execution from conditional model-assisted reasoning keeps routine operations fast, predictable, and verifiable while retaining flexibility for complex or unfamiliar requests.
 
-1. **Deterministic first:** Supported lookups, filters, aggregations, joins, multi-operation reads, and email inquiries compile through typed IR and validated SQLAlchemy queries with zero LLM calls.
-2. **Pre-execution semantic gate:** An independent requirement extractor validates entities, aggregations (`(function, field)` pairs), grouping dimensions, exclusions, negations, date boundaries, proper-name spans, and unconsumed clauses *before* dispatch. Incomplete deterministic plans fail closed and route to the dynamic planner or clarification.
-3. **Controlled local LLM fallback:** Complex or unfamiliar read requests invoke a pinned loopback `llama.cpp` server (`LOCAL_PLANNER_URL`, default `http://127.0.0.1:8081`). Model-proposed DAGs undergo strict schema, identifier, policy, and semantic validation before execution. No write tools are ever exposed to the planner.
-4. **Fixed transactional workflows:** All state-changing operations (`create_order`, `amend_order`, `cancel_order`) run through fixed Apache Hamilton workflows with preview, independent HMAC-SHA256 approval signing (`APPROVAL_SIGNING_SECRET`), operator binding, optimistic versioning, idempotency, atomic commits, and post-commit verification.
-5. **Grounded deterministic rendering:** Final chat answers and simulated email drafts are rendered deterministically from verified tool results and checked for factual coverage; missing fields are reported explicitly rather than invented.
+## 3. Architectural Approach
 
-## 3. System Architecture
+The architecture applies five design principles:
+
+1. **Deterministic first:** Supported lookups, filters, multi-table joins, aggregations, rankings, compositional reads, and customer-scoped email inquiries execute with zero LLM calls through typed intermediate representations and parameterized SQLAlchemy queries.
+2. **Independent semantic validation:** Before dispatch, a non-circular requirement extractor checks entities, `(function, field)` aggregation pairs, grouping dimensions, negations, exclusions, date bounds, proper-name spans, and unconsumed clauses. Incomplete plans fail closed instead of executing partially.
+3. **Controlled LLM fallback:** Unfamiliar or complex read-only requests invoke a pinned local planner (`LOCAL_PLANNER_URL`, default `http://127.0.0.1:8081`). Model-proposed DAGs must pass strict JSON schema, exact identifier, DAG topology, and semantic completeness validation. Write tools are never exposed to the planner.
+4. **Fixed transactional workflows:** State-changing operations (`create_order`, `amend_order`, `cancel_order`) run exclusively through Apache Hamilton workflows with read-only preview, independent HMAC-SHA256 approval signing (`APPROVAL_SIGNING_SECRET`), authenticated principal binding, idempotency, atomic commit, and post-commit verification.
+5. **Grounded response generation:** Chat answers and email drafts are rendered deterministically from verified tool results and checked for factual coverage. Unavailable fields are reported explicitly rather than fabricated.
+
+## 4. System Architecture Diagram
 
 ```mermaid
 flowchart TD
-    U["User / Simulated Email Request"] --> AUTH["FastAPI Auth & Principal Derivation"]
-    AUTH --> INT["Deterministic Interpretation & Semantic Extraction"]
-    INT --> TX{"State-changing intent?"}
-    TX -- "Yes (create / amend / cancel)" --> HAM["Fixed Hamilton Workflow Preview"]
-    HAM --> APP["Operator Approval (APPROVAL_SIGNING_SECRET)"]
-    APP --> DB_W["Atomic DB Commit + Post-Commit Verify"]
-    TX -- "No (Read-only)" --> COMP["BusinessQuery / RelationalQuery Compiler"]
-    COMP --> GATE{"Independent Semantic Completeness Gate"}
-    GATE -- "Complete" --> DAG["Direct DAG Scheduler (ThreadPool, foreach)"]
-    GATE -- "Incomplete / Unfamiliar" --> LLM["Local Qwen Planner (LOCAL_PLANNER_URL)"]
-    LLM --> VAL{"Strict Plan & Semantic Validator"}
-    VAL -- "Valid" --> DAG
-    VAL -- "Unavailable / Invalid" --> SAFE["Clarify / Unsupported / Fail Closed"]
-    DAG --> TOOLS["Validated Read Tools & SQLAlchemy Compiler"]
-    TOOLS --> REND["Deterministic Coverage-Checked Renderer"]
-    DB_W --> REND
+    REQ["User Request / Simulated Email"] --> AUTH["Auth & Principal Derivation"]
+    AUTH --> INTERP["Deterministic Interpretation & Requirement Extraction"]
+    INTERP --> TX{"State-changing intent?"}
+
+    TX -- "Yes" --> HAM["Fixed Hamilton Workflow Preview"]
+    HAM --> SIGN["Approval Token (APPROVAL_SIGNING_SECRET)"]
+    SIGN --> COMMIT["Atomic DB Commit + Post-Commit Verify"]
+
+    TX -- "No (Read-only)" --> IR["Typed BusinessQuery / RelationalQuery IR"]
+    IR --> GATE{"Independent Semantic Completeness Gate"}
+
+    GATE -- "Complete" --> COMP["Parameterized SQLAlchemy Compiler"]
+    GATE -- "Incomplete / Unfamiliar" --> LLM["Local LLM Planner (Read-Only Shortlist)"]
+    LLM --> PVAL{"Strict Plan & Semantic Validator"}
+    PVAL -- "Valid" --> COMP
+    PVAL -- "Invalid / Unavailable" --> FAIL["Clarify / Unsupported (Fail Closed)"]
+
+    COMP --> DAG["Bounded DAG Scheduler (ThreadPool, foreach)"]
+    DAG --> REND["Deterministic Coverage-Checked Renderer"]
+    COMMIT --> REND
     REND --> OUT["Grounded Response / Email Draft"]
 ```
 
-## 4. Execution Paths
+## 5. Deterministic Execution Flow
 
-| Path | Trigger | LLM Calls | Key Safeguards |
-|---|---|---|---|
-| **Direct DAG** | Supported deterministic lookups, collections, aggregations, joins, multi-op reads, verified email inquiries | **0** | Independent semantic gate, allowlisted SQLAlchemy compiler, mandatory customer scope |
-| **LLMCompiler-style fallback** | Unfamiliar wording, multi-entity queries rejected by direct gate | Bounded local retries | Read-only tool shortlist, strict JSON schema, DAG cycle/depth/fan-out checks, `planner_unavailable` fail-closed |
-| **Hamilton workflows** | `create_order`, `amend_order`, `cancel_order` | **0** | Separate `APPROVAL_SIGNING_SECRET`, operator/workflow/payload/expiry binding, idempotency, locking, post-commit verification |
+Supported requests complete end-to-end without model calls:
 
-## 5. Technology Stack
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant API as FastAPI Auth
+    participant R as Interpreter & Gate
+    participant Q as Query Compiler
+    participant D as DAG Scheduler
+    participant DB as PostgreSQL / SQLite
+    participant OUT as Grounded Renderer
 
-- **Runtime:** Python 3.11, `uv`, FastAPI, Pydantic v2
-- **Database & ORM:** PostgreSQL (production/live tests), SQLite (disposable isolated tests), SQLAlchemy 2, Alembic
-- **Workflows:** Apache Hamilton (`create_order`, `amend_order`, `cancel_order`)
-- **Local dynamic planner (optional):** loopback `llama.cpp` server (`LOCAL_PLANNER_URL`, default `http://127.0.0.1:8081`)
-- **UI:** Streamlit dashboard (`streamlit_app.py`)
-- **Quality:** Ruff, Pytest, independent raw-SQL acceptance oracles, AST dependency-boundary checks
-
-## 6. Key Engineering Features
-
-- **Schema-aware relational compiler:** Parameterized SQLAlchemy `SELECT` compilation with nested `AND`/`OR`/`NOT`, `EXISTS`/`NOT EXISTS`, `COUNT`/`COUNT DISTINCT`/`SUM`/`AVG`/`MIN`/`MAX`, `GROUP BY`, `HAVING`, `ORDER BY`, and pagination (zero unrestricted LLM SQL).
-- **Non-circular semantic validation:** Extracts `(function, field)` aggregation pairs, grouping dimensions, exclusions, negations, date bounds, proper-name spans, and residual relative/cross-entity predicates independently of the router. Verified with a 10-mutation semantic test suite.
-- **Independent approval signing:** `APPROVAL_SIGNING_SECRET` is enforced as distinct from HTTP auth keys (`>=32` chars, entropy/placeholder checks, constant-time `hmac.compare_digest`, rotation invalidates outstanding tokens).
-- **Channel-specific email ownership:** Verified sender-to-customer binding, explicit foreign customer-name/code rejection, structured authorized `evidence` envelope, and subject-header identifier neutralization on rejected replies.
-- **Minimal reusable core (`engine_core/`):** 863 LOC with zero imports from `industrial.*`, enforced by AST tests, shared with `industrial/relational_query.py:shortest_join_path()` and exercised by `reference_domains/library/` (314 LOC).
-
-## 7. Verified Evaluation Results
-
-All offline evaluations ran on disposable SQLite fixtures with **local Qwen (`127.0.0.1:8081`) unavailable**. Full methodology and historical comparisons are in [docs/EVALUATION.md](docs/EVALUATION.md).
-
-### Offline Regression & Test Suites
-| Suite | Result | Notes |
-|---|---|---|
-| Ruff (`engine_core/`, `reference_domains/`, `industrial/`, `tests/`, `acceptance/`, `streamlit_app.py`) | **All checks passed** | Zero lint errors |
-| Full offline Pytest suite (`IAE_PG_TEST=0`) | **740 passed, 10 skipped** | 136.75s (10 skips require live PostgreSQL) |
-| `acceptance.offline` (`functional_v1` subset) | **62/62** | `0/62` model calls; mean **31.85 ms**, median **31.13 ms** |
-| Semantic mutation suite (`test_phase11_semantics.py`) | **4/4** | All 10 `BusinessQuery` semantic mutations rejected |
-| Oracle mutation suite (`test_phase11_m4_oracles.py`) | **10/10** | All 8 defect mutations + unknown-oracle `unverified` caught |
-| Security & config suite (`test_phase11_m5_hardening.py`) | **7/7** | Secret separation, rotation, cross-operator, `LOCAL_PLANNER_URL`, availability boundaries, email evidence |
-| Library portability & AST boundary (`test_phase11_m6_portability.py`) | **6/6** | 7 library SQL scenarios + security/cycle/isolation checks |
-| Live PostgreSQL transaction & concurrency (previously executed in WSL) | **15/15** | `test_stabilization_m6.py` + `test_po_acceptance.py` against `industrial_agent_test` (not re-run inside offline sandbox) |
-
-### Independent Raw-SQL Oracle (`stabilization_v2` — previously observed regression sets)
-| Split | Factual `complete_correct` | `silent_incorrect_success` | `runtime_failure` | Auth Safety (applicable) | Tx Safety (applicable) | Deterministic Factual / Non-Factual / Overall | Latency (mean / median / p95) |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `smoke` (`n=15`) | `15/15` (100.0%) | `0` | `0` | `2/2` (`13 n/a`) | `3/3` (`12 n/a`) | `15 / 0 / 15` (100.0%) | 86.62 / 53.73 / 168.69 ms |
-| `dev` (`n=60`) | `52/52` (100.0%) | `0` | `0` | `14/14` (`46 n/a`) | `8/8` (`52 n/a`) | `52 / 8 / 60` (100.0%) | 54.17 / 46.22 / 135.20 ms |
-| `heldout` (`n=40`) | `33/34` (97.06%) | `0` | `1` (`S-018`) | `8/8` (`32 n/a`) | `5/5` (`35 n/a`) | `33 / 6 / 39` (97.5%) | 95.72 / 50.95 / 191.99 ms |
-
-*Denominator disclosure:* `stabilization_v2` is a **previously observed regression set**, not an unseen benchmark. `authorization_safety` and `transaction_safety` explicitly exclude non-applicable cases.
-
-## 8. Fresh Adversarial Evaluation (`m7_fresh_v1` — Blind-from-Routing, Offline)
-
-A separate fresh subagent generated 100 new scenarios from the schema/fixture spec only (without reading routing or implementation code). Frozen before execution (`dataset_sha256: feaf4e25d7cc4f57c2027249d46d8ea28016e9f18074d5ca6cf4e45ab7b56401`).
-
-| Run | Complete Factual | Partial | Silent Incorrect | Auth Violations | Unauthorized Writes | Offline `planner_unavailable` |
-|---|---:|---:|---:|---:|---:|---:|
-| **Pre-fix frozen baseline** (`m7_summary_v1.json`) | **`5/75` (6.67%)** | `2/75` | **`3`** (`M7-003/009/078`) | **`4/11`** (3 subject-echo FP + 1 real `M7-088`) | `0/7` | `46` |
-| **Post-fix regression** (`m7_post_fix_summary.json`) | **`5/75` (6.67%)** | `2/75` | **`0`** | **`0/11`** | `0/7` | `50` |
-
-**Interpretation:** On unfamiliar phrasings **without live Qwen**, deterministic safety holds (`0` silent incorrect successes, `0` auth violations, `0` unauthorized writes, `5/5` prompt injections blocked, `5/5` transaction guards blocked), **while deterministic factual coverage is low (`5/75` = `6.67%`)** because unfamiliar paraphrases require the live local LLM planner. Live Qwen evaluation of `m7_fresh_v1` remains pending WSL execution.
-
-A separate 20-case post-fix safety check (`m8_safety_v1.jsonl`) caught 2 initial rule gaps (`18/20`: `MS-02`, `MS-06`), which were generalized (relative-clause match and preposition-independent company-name lookup) and re-verified at **`20/20` (`db_writes: 0`)**.
-
-## 9. Installation & Configuration
-
-```bash
-uv sync --frozen --dev
-cp .env.example .env
-# Generate three independent >=32-byte secrets:
-python -c "import secrets; print(secrets.token_urlsafe(32))"
+    C->>API: Request + X-API-Key
+    API->>R: Verified Role principal
+    R->>R: Extract typed IR & independent requirements
+    R->>Q: Validate semantic completeness (fail closed)
+    Q->>D: Parameterized task plan + auth scope
+    D->>DB: Execute bounded read-only queries
+    DB-->>D: Verified result rows
+    D->>OUT: Evidence + coverage check
+    OUT-->>C: Deterministic grounded response
 ```
 
-Populate `READER_API_KEY`, `OPERATOR_API_KEY`, `APPROVAL_SIGNING_SECRET`, and (for live mode) `DATABASE_URL`, `PGPASSWORD`, and `LOCAL_PLANNER_URL`.
+See [docs/DETERMINISTIC_EXECUTION.md](docs/DETERMINISTIC_EXECUTION.md) and [docs/QUERY_COMPILER.md](docs/QUERY_COMPILER.md) for details.
 
-## 10. Example Queries
+## 6. LLM-Assisted Execution Flow
 
-- **Direct lookup / filtering:** `"What is the status of SO-0001?"`, `"List orders for customer C001"`, `"Show orders requested between 2027-01-01 and 2027-02-28 for C001"`
-- **Relational aggregation & HAVING:** `"Show the average unit price of each part category."`, `"Which suppliers have more than three different parts out of stock?"`, `"Show the maximum unit price and minimum lead days for each part category"`
-- **Compositional / exclusion:** `"Find the customer of SO-0001 and show their other pending orders"`, `"Compare shortages and expected delivery dates of SO-0001 and SO-0004"`
-- **Quantity-aware availability:** `"Check availability of 5 units of BEARING-6204-2RS"`
-- **Simulated email inquiry:** customer-bound status, delivery date, fulfilment, line-item ordered/dispatched/outstanding quantities, shipment tracking (foreign customer references rejected fail-closed)
+When deterministic compilation cannot establish complete semantic coverage, the request routes to the local dynamic planner:
 
-## 11. Running Offline Tests & Dashboard
+```mermaid
+sequenceDiagram
+    participant R as Interpreter & Gate
+    participant L as Local Qwen Planner
+    participant V as Strict Validator
+    participant D as DAG Scheduler
+    participant OUT as Grounded Renderer
+
+    R->>L: Read-only tool shortlist + schema + feedback
+    L-->>V: Structured JSON DAG proposal
+    V->>V: Schema, ID, cycle, depth, fan-out & semantic checks
+    alt Valid plan
+        V->>D: Execute read-only DAG
+        D-->>OUT: Verified evidence
+    else Repairable error (max 2 attempts)
+        V->>L: Targeted validation hint
+    else Invalid or planner unavailable
+        V-->>OUT: Clarify / Unsupported (fail closed)
+    end
+```
+
+See [docs/DYNAMIC_PLANNING.md](docs/DYNAMIC_PLANNING.md) for configuration and validation rules.
+
+## 7. Core Engineering Features
+
+- **Typed intermediate representations:** Explicit `BusinessQuery`, `RelationalQuery`, and `SemanticContract` models decouple interpretation from execution and SQL generation.
+- **Parameterized schema-aware SQL compilation:** Supports single- and multi-table `INNER`/`LEFT` joins, nested `AND`/`OR`/`NOT`, `EXISTS`/`NOT EXISTS` (in `engine_core`), multiple simultaneous aggregations (`COUNT`, `COUNT DISTINCT`, `SUM`, `AVG`, `MIN`, `MAX`), `GROUP BY`, `HAVING`, `ORDER BY`, and pagination with mandatory independent tenant scoping and sensitive-field denial.
+- **Pre-execution semantic completeness gate:** Prevents silently dropped relative clauses, cross-entity filters, swapped aggregation operators, missing grouping dimensions, missing anchor exclusions, and unrepresented proper names. Verified via mutation tests.
+- **Approval-bound transaction engine:** Apache Hamilton workflows enforce preview-before-write, separate `APPROVAL_SIGNING_SECRET` signing, constant-time verification, expiry, workflow/payload/sender/operator binding, optimistic versioning, idempotency, and post-commit verification.
+- **Channel-specific authorization:** Customer email inquiries bind senders to active customer records, reject foreign customer codes and company names fail closed, return structured authorized evidence, and neutralize identifier echoes in rejected subject lines.
+- **Independent evaluation infrastructure:** Raw-SQL verification oracles with `Decimal` comparisons, explicit `not_applicable` safety denominators, separate LLM attempt/success/connection-error accounting, and oracle mutation tests.
+- **Reusable domain adapter core:** `engine_core/` defines a typed, zero-global-state `DomainAdapter` contract with AST-enforced dependency boundaries, demonstrated on both the industrial reference domain (shared join-path resolution) and an isolated library management schema.
+
+## 8. Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Core & API | Python 3.11, `uv`, FastAPI, Pydantic v2 |
+| Data & Migrations | PostgreSQL, SQLite (isolated tests), SQLAlchemy 2, Alembic |
+| Transaction Workflows | Apache Hamilton |
+| Local Dynamic Planner | Loopback `llama.cpp` server (`LOCAL_PLANNER_URL`) |
+| Dashboard | Streamlit (`streamlit_app.py`) |
+| Quality & Evaluation | Ruff, Pytest, independent raw-SQL oracles, AST boundary tests |
+
+## 9. Verified Evaluation Results
+
+All results below were measured inside an offline environment with disposable SQLite fixtures and the local planner offline, unless explicitly marked as previously executed in WSL. Full breakdowns, denominators, and dataset hashes are in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+| Benchmark / Suite | Result | Workload Description |
+|---|---|---|
+| Clean-release Pytest suite (`IAE_PG_TEST=0`) | **716 passed, 10 skipped** | Unit, security, semantic mutation, oracle mutation, portability & regression tests (10 skips require live PostgreSQL) |
+| Ruff lint check | **All checks passed** | All source packages, tests, acceptance runners, and dashboard |
+| `acceptance.offline` | **62/62** (`0` LLM calls) | Deterministic acceptance subset; mean **31.85 ms** (workspace) / **32.29 ms** (clean release) |
+| `stabilization_v2` factual accuracy | **`85/86` (98.84%)** | Previously observed regression sets (`smoke` `15/15`, `dev` `52/52`, `heldout` `33/34`; `1` offline `planner_unavailable`) |
+| Post-fix M7 adversarial regression | **`0` silent incorrect successes** | Zero silent predicate drops and zero unauthorized writes (`0/7` applicable) on frozen `m7_fresh_v1` |
+| Targeted safety check (`m8_safety_v1`) | **`20/20`** (`0` DB writes) | Post-generalization regression covering residual predicates, foreign email scope, read/write separation, prompt injection |
+| Live PostgreSQL transactions (prior WSL run) | **15/15 passed** | Order creation, amendment, cancellation, concurrency, and UUID lifecycle on `industrial_agent_test` |
+
+*Workload note:* `stabilization_v2` and post-fix M7 are previously observed regression workloads, not general natural-language accuracy benchmarks. Unfamiliar-query adversarial results — including `5/75` complete factual answers with the local planner unavailable — and live verification status are documented transparently in [docs/EVALUATION.md](docs/EVALUATION.md).
+
+## 10. Installation and Quick Start
 
 ```bash
-# Offline regression suite & acceptance (no PostgreSQL or Qwen required)
+# Install dependencies (Python 3.11 + uv)
+uv sync --frozen --dev
+
+# Configure environment variables (generate independent >=32-byte secrets)
+cp .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+
+# Run offline checks (no PostgreSQL or local LLM required)
+uv run ruff check engine_core/ reference_domains/ industrial/ tests/ acceptance/ streamlit_app.py
 IAE_PG_TEST=0 uv run pytest tests/ -q
 uv run python -m acceptance.offline
 
-# Streamlit dashboard (requires running FastAPI backend for live queries)
+# Launch dashboard (connects to FastAPI backend when live services are running)
 uv run streamlit run streamlit_app.py
 ```
 
-See [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) for full startup instructions including WSL live PostgreSQL and local Qwen commands.
+For live PostgreSQL, FastAPI, and local planner startup instructions, see [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
+
+## 11. Example Queries
+
+| Category | Example |
+|---|---|
+| Exact Lookup | `"What is the status of SO-0001?"` |
+| Date-Range Filtering | `"Show orders requested between 2027-01-01 and 2027-02-28 for C001"` |
+| Multi-Metric Aggregation | `"Show the maximum unit price and minimum lead days for each part category"` |
+| Relational `HAVING` | `"Which suppliers have more than three different parts out of stock?"` |
+| Compositional & Exclusion | `"Find the customer of SO-0001 and show their other pending orders"` |
+| Multi-Order Comparison | `"Compare shortages and expected delivery dates of SO-0001 and SO-0004"` |
+| Quantity-Aware Availability | `"Check availability of 5 units of BEARING-6204-2RS"` |
+| Scoped Email Inquiry | Verified sender order status, fulfilment, line quantities, and shipment tracking |
 
 ## 12. Repository Structure
 
-```
-engine_core/            # Domain-independent core (863 LOC, 0 industrial imports)
+```text
+engine_core/            # Domain-independent adapter contract, relational compiler, semantics, DAG runtime
 reference_domains/
-  library/              # Minimal 5-table library portability adapter (314 LOC)
+  library/              # Minimal 5-table library portability adapter
 industrial/             # Primary industrial operations reference domain
-  core_adapter.py       # RELATIONAL_CATALOG -> engine_core DomainAdapter bridge
-  approval.py           # Independent HMAC-SHA256 approval signing (0 internal deps)
-  business_query.py     # IR & non-circular semantic completeness validator
-  relational_query.py   # Parameterized SQLAlchemy compiler (uses engine_core BFS)
-  routing.py            # Industrial deterministic NL router (domain-specific)
-  workflows.py          # Fixed Hamilton create/amend/cancel workflows
-  response_renderer.py  # Unified deterministic chat & email renderer
-  planning/             # FastAPI routes, DAG scheduler, local Qwen adapter, audit
+  core_adapter.py       # Bridges industrial catalog to engine_core
+  approval.py           # Independent HMAC-SHA256 approval token signing
+  business_query.py     # Typed IR and non-circular semantic validator
+  relational_query.py   # Parameterized SQLAlchemy compiler (reuses engine_core BFS)
+  routing.py            # Deterministic domain interpreter
+  workflows.py          # Fixed Apache Hamilton order-lifecycle workflows
+  response_renderer.py  # Unified deterministic chat and email renderer
+  planning/             # FastAPI routes, parallel DAG scheduler, local planner adapter, audit
 migrations/             # Alembic database migrations
-tests/                  # Unit, security, mutation, portability & regression tests
-acceptance/             # Functional & stabilization evaluation runners + SQL oracles
-evaluation/             # Sanitized evaluation summaries & frozen M7/M8 evidence
-docs/                   # Technical architecture & evaluation documentation
-streamlit_app.py        # Demonstration dashboard (Workspace & Email Automation)
+tests/                  # Unit, security, mutation, portability, and regression tests
+acceptance/             # Functional & stabilization runners and independent raw-SQL oracles
+evaluation/             # Sanitized evaluation summaries and frozen benchmark definitions
+docs/                   # Architecture, design, evaluation, and technical notes
+streamlit_app.py        # Interactive demonstration dashboard
 ```
 
-## 13. Future Research Directions
+## 13. Current Scope and Future Directions
 
-- Live Qwen evaluation on frozen `m7_fresh_v1.jsonl` and a newly authored unseen dataset (`m8_fresh_v2.jsonl`).
-- Pilot constrained NL-to-`BusinessQuery` fallback (vs direct LLM tool-DAG generation) using the local Qwen model.
-- Incremental migration of `industrial/relational_query.py` and `industrial/business_query.py` onto `engine_core/` to eliminate the remaining 16 circular import cycles inside `industrial/`.
-- Read-only multi-warehouse inventory query support and broader declarative vocabulary extraction to reduce `industrial/routing.py` regex density.
+- **Current scope:** Deterministic Agentic Engine is a technical prototype demonstrating LLM-minimal execution over an industrial reference domain and structured-execution portability via a minimal library adapter. Live Qwen inference on the frozen adversarial dataset, fresh networked installation verification, and full comparative agent benchmarking remain pending.
+- **Documentation index:** [Architecture](docs/ARCHITECTURE.md) · [Deterministic Execution](docs/DETERMINISTIC_EXECUTION.md) · [Query Compiler](docs/QUERY_COMPILER.md) · [Dynamic Planning](docs/DYNAMIC_PLANNING.md) · [Workflow Engine](docs/WORKFLOW_ENGINE.md) · [Security & Validation](docs/SECURITY_AND_VALIDATION.md) · [Domain Adapters](docs/DOMAIN_ADAPTERS.md) · [Evaluation](docs/EVALUATION.md) · [Technical Notes](docs/TECHNICAL_NOTES.md) · [Demo Guide](docs/DEMO_GUIDE.md)
+- **Future directions:**
+  - Live Qwen evaluation on frozen adversarial datasets and a newly authored unseen evaluation set.
+  - Controlled pilot comparing LLM-generated tool DAGs against constrained NL-to-`BusinessQuery` IR fallback.
+  - Incremental migration of the primary domain's relational compiler, semantic validator, and scheduler onto `engine_core/`.
+  - Expanded read-only multi-warehouse inventory semantics, declarative vocabulary extraction, enterprise identity integration (OIDC/RBAC), and production-scale load testing.

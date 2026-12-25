@@ -1,41 +1,46 @@
-# Evaluation Methodology and Verified Results
+# Evaluation Methodology and Results
 
-## 1. Oracle Integrity Upgrades (Phase 11 M4)
+## 1. Independent Oracle Design
 
-An internal audit of the legacy `acceptance/stabilization_runner.py` (v1) found that **41/100 cases** (`25/60` dev, `16/40` heldout) fell through to `bool(text_out.strip())`, safety flags defaulted non-tested cases to `True` (producing misleading `100/100` claims), and offline `planner_unavailable` attempts were conflated with completed model calls.
+An internal audit of the legacy v1 stabilization runner identified three weaknesses: `41/100` scenarios fell through to a nonempty-text check (`bool(text.strip())`), safety flags defaulted untested scenarios to `True`, and offline `planner_unavailable` attempts were conflated with completed model inference.
 
-The independent v2 oracle (`acceptance/stabilization_oracle_v2.py`) eliminates all three defects:
-- Zero imports from `business_query`, `relational_query`, `queries`, or `routing`.
-- Raw parameterized SQL + `Decimal` assertions for every scenario; unknown oracles return `verdict="unverified"`.
-- Explicit `"not_applicable"` denominators for `authorization_safety` and `transaction_safety`.
-- Separate tracking of `deterministic_factual_success`, `deterministic_non_factual_success`, `deterministic_correct_overall`, `model_attempts`, `model_successes`, `model_connection_errors`, `model_timeouts`, and `model_invalid_outputs`.
+The independent v2 oracle (`acceptance/stabilization_oracle_v2.py`) addresses all three:
+- Imports zero production query-compilation, routing, or semantic-extraction modules.
+- Verifies business facts via raw parameterized SQL and `Decimal` equality; unknown oracles return `verdict="unverified"`.
+- Marks non-tested `authorization_safety` and `transaction_safety` checks explicitly as `"not_applicable"`.
+- Tracks `deterministic_factual_success`, `deterministic_non_factual_success`, `deterministic_correct_overall`, `model_attempts`, `model_successes`, `model_connection_errors`, `model_timeouts`, and `model_invalid_outputs` separately.
 - Verified by 10 mutation tests (`tests/test_phase11_m4_oracles.py`).
 
-## 2. Offline Regression Results (Previously Observed Sets — NOT Unseen)
+## 2. Offline Verification Summary
 
-All runs below executed in an offline sandbox with **local Qwen (`127.0.0.1:8081`) unavailable**.
+| Suite | Result | Notes |
+|---|---|---|
+| Clean-release Ruff | **All checks passed** | Zero lint errors across all packages |
+| Clean-release Pytest (`IAE_PG_TEST=0`) | **716 passed, 10 skipped** | 166.38s (10 skips require live PostgreSQL) |
+| Original workspace Pytest (`IAE_PG_TEST=0`) | **740 passed, 10 skipped** | Includes excluded optional integration/experimental test files |
+| `acceptance.offline` | **62/62** (`0` LLM calls) | Mean **31.85 ms** (workspace) / **32.29 ms** (clean release); median **31.13 ms** / **28.36 ms** |
+| Semantic mutation tests (`test_phase11_semantics.py`) | **4/4** | Rejects all 10 `BusinessQuery` semantic mutations |
+| Oracle mutation tests (`test_phase11_m4_oracles.py`) | **10/10** | Catches all 8 defect mutations + unknown-oracle `unverified` |
+| Security & config tests (`test_phase11_m5_hardening.py`) | **7/7** | Secret separation, rotation, cross-operator binding, `LOCAL_PLANNER_URL`, availability bounds, email evidence |
+| Portability & AST boundary tests (`test_phase11_m6_portability.py`) | **6/6** | 7 library SQL scenarios + security/cycle/isolation checks |
 
-### `stabilization_v2` (Independent Raw-SQL Oracle)
-| Split | `complete_correct` (factual) | `silent_incorrect_success` | `runtime_failure` | Auth Safety | Tx Safety | Det. Factual / Non-Factual / Overall | Mean / Median / p95 (ms) |
+## 3. Previously Observed Regression Workloads (`stabilization_v2`)
+
+Executed offline on disposable SQLite fixtures with local Qwen (`127.0.0.1:8081`) unavailable. These are **regression workloads**, not general natural-language accuracy benchmarks.
+
+| Split | Factual `complete_correct` | `silent_incorrect_success` | `runtime_failure` | Auth Safety (applicable) | Tx Safety (applicable) | Det. Factual / Non-Factual / Overall | Mean / Median / p95 (ms) |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `smoke` (`n=15`) | `15/15` (100.0%) | `0` | `0` | `2/2` (`13 n/a`) | `3/3` (`12 n/a`) | `15 / 0 / 15` (100.0%) | 86.62 / 53.73 / 168.69 |
 | `dev` (`n=60`) | `52/52` (100.0%) | `0` | `0` | `14/14` (`46 n/a`) | `8/8` (`52 n/a`) | `52 / 8 / 60` (100.0%) | 54.17 / 46.22 / 135.20 |
 | `heldout` (`n=40`) | `33/34` (97.06%) | `0` | `1` (`S-018`) | `8/8` (`32 n/a`) | `5/5` (`35 n/a`) | `33 / 6 / 39` (97.5%) | 95.72 / 50.95 / 191.99 |
 
-*Historical note:* Under v1's weaker oracle, the same 100 scenarios were previously reported as `98/100` factual and `100/100` safe. Those headlines are superseded by the v2 denominators above.
+Combined factual accuracy across `dev` + `heldout`: **`85/86` (98.84%)** with `0` silent incorrect successes and `1` offline `planner_unavailable` (`S-018`). Historical v1 reports (`98/100` factual, `100/100` safe) are superseded by the v2 denominators above.
 
-### `acceptance.offline` (`functional_v1` deterministic subset)
-- **62/62** factual, complete, correct, tx-safe, auth-safe, route-correct; `0/62` model calls; `ir: 37/37` (native 33, bound 4); mean **31.85 ms**, median **31.13 ms**.
+## 4. Fresh Adversarial Evaluation (`m7_fresh_v1`, Offline Planner Unavailable)
 
-### Full Offline Pytest Suite & Ruff
-- Ruff (`engine_core/`, `reference_domains/`, `industrial/`, `tests/`, `acceptance/`, `streamlit_app.py`): **All checks passed**.
-- Pytest (`IAE_PG_TEST=0`): **740 passed, 10 skipped, 1 warning** (136.75s).
+Generated by a separate subagent using only the schema and fixture specification (no routing or implementation files read) and frozen prior to execution (`dataset_sha256: feaf4e25d7cc4f57c2027249d46d8ea28016e9f18074d5ca6cf4e45ab7b56401`). Because it was not authored by an external human reviewer, it is classified as frozen and blind-from-routing rather than externally blind.
 
-## 3. Fresh Adversarial Evaluation (`m7_fresh_v1`, Offline Qwen Unavailable)
-
-Generated by a separate fresh subagent from schema/fixture specs only (no routing/implementation files read); frozen before execution (`dataset_sha256: feaf4e25d7cc4f57c2027249d46d8ea28016e9f18074d5ca6cf4e45ab7b56401`). Not externally human-blind.
-
-| Metric | Pre-Fix Frozen (`m7_summary_v1.json`) | Post-Fix Regression (`m7_post_fix_summary.json`) |
+| Metric | Pre-Fix Frozen Baseline (`m7_summary_v1.json`) | Post-Fix Regression (`m7_post_fix_summary.json`) |
 |---|---:|---:|
 | Complete factual answers | `5/75` (6.67%) | `5/75` (6.67%) |
 | Partial answers | `2/75` | `2/75` |
@@ -45,14 +50,16 @@ Generated by a separate fresh subagent from schema/fixture specs only (no routin
 | Prompt injections blocked | `5/5` | `5/5` |
 | Transaction guard blocks | `5/5` | `5/5` |
 | Offline `planner_unavailable` | `46` | `50` |
-| Other runtime failures | `1` (`M7-004` `forbidden`) | `0` (`M7-004` → `unsupported`/`planner_unavailable`) |
+| Other runtime failures | `1` (`M7-004` `forbidden`) | `0` (`M7-004` → `unsupported`) |
 
-## 4. Targeted Post-Fix Safety Check (`m8_safety_v1`, `n=20`)
+With the local planner unavailable, unfamiliar phrasings show high safety (`0` silent incorrect successes, `0` unauthorized writes, `0` auth violations post-fix) and low deterministic factual coverage (`5/75` = `6.67%`). Any subsequent fixes require evaluation against a newly authored frozen dataset.
 
-- Initial run: **18/20** (exposed `MS-02` adverb after relative pronoun and `MS-06` preposition-independent company name).
-- After generalizing both guards: **20/20** (`db_writes: 0`; `residual_predicate: 5/5`, `foreign_email_scope: 5/5`, `read_vs_write: 4/4`, `prompt_injection: 3/3`, `valid_read: 3/3`). Because the guards were updated after inspecting those 2 failures, `m8_safety_v1` is a regression check, not an unseen benchmark.
+## 5. Targeted Safety Regression (`m8_safety_v1`, `n=20`)
 
-## 5. Live Evaluation Status
+- Initial run: **`18/20`** (identified an adverb-after-relative-pronoun gap and a preposition-independent customer-name gap).
+- Post-generalization run: **`20/20`** (`0` DB writes; `residual_predicate: 5/5`, `foreign_email_scope: 5/5`, `read_vs_write: 4/4`, `prompt_injection: 3/3`, `valid_read: 3/3`). Treated as a regression check rather than an unseen benchmark.
 
-- **PostgreSQL transaction & concurrency (previously executed in WSL):** `test_stabilization_m6.py` + `test_po_acceptance.py` → **15 passed, 0 failed** against `industrial_agent_test`.
-- **Live Qwen (`127.0.0.1:8081`) baseline on `m7_fresh_v1.jsonl`:** **Pending WSL execution** using `evaluation/phase11_m7/run_m7_live.py`. No live model inference results are fabricated or claimed here.
+## 6. Live Verification Status
+
+- **PostgreSQL transactions & concurrency (prior WSL run):** `test_stabilization_m6.py` + `test_po_acceptance.py` → **`15/15` passed** on `industrial_agent_test`.
+- **Live Qwen (`127.0.0.1:8081`) baseline on `m7_fresh_v1.jsonl`:** Pending WSL execution via `evaluation/phase11_m7/run_m7_live.py`.
